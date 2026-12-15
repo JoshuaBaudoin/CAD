@@ -1,0 +1,444 @@
+CAD COMMAND REFERENCE
+Commands mentioned while working on the piping symbol library, border template and figures.
+Type the command at the AutoCAD command line, then press Enter.
+Last updated: 12/14/2026
+
+------------------------------------------------------------
+BLOCKS
+------------------------------------------------------------
+BLOCK  (shortcut: B)
+    Turns selected objects into a named block. In the dialog, enter the
+    block name, use "Pick point" to set the base point (put it on the
+    pipe centerline), use "Select objects" to pick the geometry, and
+    choose "Convert to block" to turn the originals into the new block.
+
+Block definition vs block reference
+    The definition is the master copy stored in the drawing (name,
+    geometry, base point, attributes). Each placed copy is a reference
+    (insert) pointing to it. Erasing every reference leaves the
+    definition in the file as an "unused definition" until it is purged
+    (see PURGE).
+
+BEDIT
+    Opens the Block Editor for an existing block. Use it to change
+    geometry, change layers, or edit attribute definitions. Save and
+    close when done.
+    Quick check (12/14/2026): BEDIT a ball valve (e.g. VLV-BALL-FLG-VNE);
+    if the ball ellipse is inside the editor, that drawing has the
+    current library version of the block.
+
+BSAVE
+    Saves the block being edited in the Block Editor (same as Close
+    Block Editor > Save the changes). Every copy of that block in the
+    current drawing updates right away - no other refresh needed,
+    except ATTSYNC when attributes were added / moved / resized, and
+    REGEN if the screen still looks old.
+
+Changing a block's base point  (corrected 12/04/2026)
+    Inside the Block Editor the base point is always the editor's 0,0
+    (the grey UCS icon). The BASE command does NOT reliably change it
+    there. Moving the geometry so the wanted point lands on 0,0 is what
+    changes the base point (0,0 is the fixed "pin"; you slide the
+    drawing under it). Use:
+    1) BEDIT > pick the block > MOVE > ALL > Enter > base point = the
+       new point (e.g. M2P between the two valve ends for the center;
+       or base point 0,0 and a typed displacement such as @0.135<210)
+       > second point = 0,0 > Close Block Editor > Save.
+    2) Dynamic blocks: BAUTHORPALETTE > Parameters > Basepoint > click
+       the new point > save. A Basepoint parameter overrides 0,0; if a
+       block already has one, delete or move it, or MOVE has no effect.
+    Copies already placed stay at their insertion point, so their
+    geometry shifts; move them back onto the pipe afterwards.
+
+Check valve base point to center (Ver. 5)  - done by Claude 12/04/2026
+    BEDIT the check valve > MOVE > ALL > base point 0,0 > second point
+    @L<angle, where L = half the valve length (0.135 SW / THD, 0.27 FLG;
+    check with DIST) and angle points back against the flow:
+    NE 210, NW 330, SE 150, SW 30, UP 270, DN 90, H-E 180, H-W 0,
+    NE-45 225, NW-45 315, SE-45 135, SW-45 45.
+    These angles assume AutoCAD's default counter-clockwise angles with
+    0 = East (see UNITS / ANGDIR below).
+
+BAUTHORPALETTE
+    Opens the Block Authoring Palettes (inside BEDIT) for building
+    dynamic blocks. Parameters tab > Point adds extra points/grips to a
+    block (e.g. at each pipe-stub end of a valve). Parameters tab >
+    Basepoint sets the block's base point (overrides 0,0).
+
+BCYCLEORDER
+    In BEDIT: sets which points a block can be inserted by and in what
+    order (the base point plus any Point parameters, with Cycling
+    checked). A block has only ONE base point; this is how to get
+    several. When inserting, press Ctrl to cycle between them.
+    Note: cycling works only while INSERTING. The extra points do not
+    appear during COPY; they show as grips when you select the block
+    with no command running (see "Grip copy" below).
+
+Grip copy (copy from any grip, no command needed)
+    Esc > click the block > click the grip to copy from (turns red) >
+    Spacebar once (switches STRETCH to MOVE) > type C (Copy) > click
+    each new location > Esc. The clicked grip is the base point.
+
+GRIPS  (system variable)
+    1 = show grips on selected objects (normal). 0 = no grips. Check this
+    if selecting a block shows no grips at all.
+
+BASE
+    Sets the base point of the whole drawing (used when this drawing is
+    inserted into another one). Not for changing a block's base point
+    inside BEDIT - see "Changing a block's base point".
+
+RENAME
+    Renames named objects. Choose "Blocks", pick the old name
+    (for example an A$C... name), type the new name, then click
+    "Rename To". Also works for layers, text styles, etc.
+
+ADCENTER  (shortcut: Ctrl+2)
+    Opens DesignCenter. Browse to a library drawing and drag its blocks
+    into the current drawing. Right-click a file's "Blocks" folder and
+    choose "Create Tool Palette" to make a click-to-insert palette of
+    every block in that file.
+
+Redefine a block from the library (update other drawings)
+    Editing a block in the library file does not change drawings that
+    already use it. In each drawing: DesignCenter (Ctrl+2) > library
+    file > Blocks > right-click the block > Redefine Only. Or INSERT >
+    Browse to the library file > pick the block with the same name >
+    "Redefine block" > Esc (don't place a copy). Then ATTSYNC if the
+    attributes changed.
+    Copy / paste (Ctrl+C / Ctrl+V) does NOT update a block the drawing
+    already has: if a block with the same name is already in the
+    drawing, the paste uses the old one. Paste into a brand-new drawing
+    (NEW), or redefine as above. (12/14/2026: this is why pasted ball
+    valves came out without their ball.)
+
+------------------------------------------------------------
+ATTRIBUTES (title block fields)
+------------------------------------------------------------
+ATTDEF
+    Creates an attribute definition (a fill-in field) to include in a
+    block. Set the Tag (field name, e.g. EQUIP_NO), the Prompt (the
+    question asked on insert) and the Default value, plus text style
+    and height.
+
+Editing an existing attribute definition
+    In BEDIT, double-click the attribute (or TEXTEDIT, below) to change
+    Tag / Prompt / Default. For everything else select it and open
+    PROPERTIES (Ctrl+1): Text section = Tag, Prompt, Value, Style,
+    Justify, Height, Boundary width; Misc section = Multiple lines
+    (Yes/No), Invisible, Constant, Verify, Preset, Lock position.
+    Save the block, then run ATTSYNC.
+
+TEXTEDIT  (older name: DDEDIT)
+    Edits text. Picking an attribute definition opens a dialog to change
+    its Tag, Prompt and Default. Picking a single-line or multiline text
+    object edits its contents.
+
+ATTDIA
+    System variable. Set to 1 so a dialog box asks for each attribute
+    value when you insert a block that has attributes.
+
+ATTREQ
+    System variable. 1 = AutoCAD asks for attribute values when a block
+    is inserted; 0 = it silently uses the defaults. Keep at 1 so every
+    symbol asks for its SIZE.
+
+Adding a SIZE attribute to a symbol block
+    New block: draw symbol > ATTDEF (Tag SIZE, Prompt "Size?",
+    height 0.06, layer 0, Lock position off) > BLOCK, selecting the
+    geometry AND the attribute together.
+    Existing block: BEDIT > ATTDEF inside the editor > save > ATTSYNC.
+    Note: a block inserted rotated rotates its SIZE text too; fix per
+    insert in EATTEDIT > Text Options > Rotation.
+
+EATTEDIT
+    Enhanced Attribute Editor (also opens by double-clicking a block
+    with attributes). Edit field values; the Text Options tab changes
+    height, width factor, style, etc. for that one drawing only.
+    Multiline attributes (e.g. EQUIP_NAME in the title block): the Value
+    box is greyed out on purpose. Click the [...] button at the right end
+    of the Value box to open the text editor, type / change the text
+    (Enter starts line 3), then click outside or Close. Colour codes such
+    as red for an unconfirmed word are edited there too.
+
+ATTIPEDIT
+    Edits one attribute's value right in the drawing (in place): type
+    ATTIPEDIT and pick the attribute text. For a multiline attribute it
+    opens the same text editor as the [...] button. Ctrl + double-click
+    on attribute text does the same.
+
+BATTMAN
+    Block Attribute Manager. Edit attribute definitions in a block
+    (prompt, default, text height, order) from one dialog without
+    opening BEDIT. Pick the block, select a field, click Edit; click
+    Sync afterward to update blocks already placed.
+    Also sets the ORDER fields appear in EATTEDIT and the insert prompts:
+    select a field > Move Up / Move Down > Sync > OK. (EATTEDIT itself
+    cannot reorder fields; new attributes are added at the bottom.)
+
+Multiline attribute (setting, not a command)
+    An attribute with "Multiple lines" checked (ATTDEF Mode) or set to
+    Yes (Properties > Misc). With Justify = Middle center and a Boundary
+    width, long text wraps inside the width and the lines stay centered
+    vertically whether there are 1, 2 or 3 of them. Used for the
+    equipment name (EQUIP_NAME) in the title block. Its value is edited
+    with the [...] button in EATTEDIT or with ATTIPEDIT, not in the
+    Value box.
+
+ATTSYNC
+    Updates block references already in a drawing so they match the
+    block's current attribute definitions (after changes in BEDIT or
+    BATTMAN). Needed after moving or resizing an attribute in BEDIT:
+    saving the block does NOT move attributes in blocks already placed.
+    Type ATTSYNC > Select > pick the block (or type its name) > Yes.
+    Keeps the typed values, but resets any position/size changes made
+    to that one block with EATTEDIT. (BATTMAN's "Sync" button does the
+    same thing.)
+
+ATTDISP
+    Controls attribute visibility for the whole drawing. NORMAL = show
+    attributes as defined (invisible ones stay hidden); ON = show all,
+    including invisible ones; OFF = hide all. Use ON to check whether a
+    missing field is just set to Invisible.
+
+Missing attribute after ATTSYNC (checklist)
+    1) EATTEDIT: is the tag listed? Blank value = just type it in.
+       Not listed = ATTDEF wasn't saved inside the block (re-open BEDIT,
+       check, Save Block, ATTSYNC again).
+    2) Properties > Misc > Invisible = No.  3) Layer on and thawed.
+    4) Height not 0 and insertion point inside the box.  5) REGEN.
+
+------------------------------------------------------------
+CLEANUP / FILE CHECKS
+------------------------------------------------------------
+PURGE
+    Removes unused items from the drawing: unused block definitions,
+    layers, linetypes, text styles, etc. In the dialog choose Purgeable
+    Items > expand Blocks (only unused definitions are listed) > check
+    the ones to remove > Purge Checked Items. Turn on "Purge nested
+    items"; run it again if more items appear. "Purge All" removes
+    everything unused - careful in library files. A block still placed
+    on the sheet is not listed: erase its references first.
+
+-PURGE  (command-line version)
+    -PURGE > B (Blocks) > block name > N (don't verify each) removes one
+    unused block definition. -PURGE > R (Regapps) removes unused
+    registered applications that PURGE's dialog may not clear; helps
+    shrink files that came from other companies.
+
+AUDIT
+    Checks the drawing for errors and fixes them (answer Y to "Fix any
+    errors detected?"). Run it when opening a DXF that was edited
+    outside of AutoCAD, and after pasting from one.
+
+SAVEAS  (added 12/14/2026)
+    Saves the drawing under a new name and/or file type. In the dialog,
+    "Files of type" = AutoCAD Drawing (*.dwg) for working files; DXF
+    only for files sent to / received from Claude. Work in the DWG.
+
+"Unable to save to drawing ... Drawing saved to ...\saveXXXX.tmp"
+    (AutoCAD LT message, 12/14/2026, Figure 1-.dxf)
+    The drawing is NOT lost: AutoCAD wrote it to the .tmp file but could
+    not replace the original file. Checklist:
+    1) SAVEAS a new name as a DWG (e.g. Figure 1.dwg) in the same folder.
+    2) If that works, the old file was locked: open in another program
+       or window, selected in File Explorer's preview pane, being synced
+       by OneDrive (Documents folder), or marked Read-only (right-click
+       the file > Properties > untick Read-only).
+    3) If it still fails: AUDIT (Y), then SAVEAS again.
+    4) To recover the .tmp: copy it, rename the copy to a .dwg name
+       (e.g. "Figure 1 recovered.dwg") and OPEN it.
+
+------------------------------------------------------------
+VIEWING / EDITING
+------------------------------------------------------------
+ZOOM, then E  (Zoom Extents)
+    Zooms so everything in the drawing fits on screen.
+
+REGEN  (REGENALL for all viewports)
+    Regenerates the drawing so the screen shows the current state of
+    every object. Use when something edited doesn't appear updated.
+
+MOVE
+    Moves objects from a base point to a second point. Example used:
+    base point 30.50283,15.12858 to second point 0,0 to put the border
+    at the origin. Typed displacement: @distance<angle (e.g. @0.135<210).
+
+UNITS  (Drawing Units dialog)
+    Sets how lengths and angles are entered and shown. Angle section:
+    tick "Clockwise" to measure angles clockwise (ROTATE, @dist<angle,
+    LIST / DIST readouts, polar tracking labels). "Direction..." sets
+    where 0 degrees points (East by default; North = 0 at the top, like
+    a clock). Saved per drawing - set it in the templates to make it
+    standard. Changes only how AutoCAD measures angles, not degree
+    labels drawn on sheets.
+
+ANGDIR  (system variable)
+    0 = angles counter-clockwise (AutoCAD default), 1 = clockwise.
+    Same as the UNITS "Clockwise" box.
+    With 1 (clockwise) the same directions get new numbers: the iso line
+    up-right reads 330 (was 30), up-left 210 (was 150), down-right 30,
+    down-left 150; vertical stays 90/270. Typed angles follow the new
+    numbering (@2<30 then goes DOWN-right). Nothing moves - only the
+    labels and typed values change. Set back with ANGDIR = 0.
+
+ANGBASE  (system variable)
+    Direction of 0 degrees: 0 = East (default), 90 = North.
+    Same as UNITS > Direction.
+
+DSETTINGS  (Drafting Settings; also right-click the Polar button)
+    Polar Tracking tab: Increment angle (e.g. 30 for iso lines) and
+    Additional angles. The increment stays the same when ANGDIR changes;
+    only the displayed angle numbers change (see ANGDIR).
+
+POLARANG  (system variable)
+    The polar tracking increment angle (same as DSETTINGS > Polar
+    Tracking > Increment angle). 30 = tracking at 30, 60, 90 ...
+    15 = tracking every 15 degrees, which covers the 30 iso lines, the
+    45 runs AND the 75 / 105 cross pieces of the -45 symbols with no
+    switching (recommended for the piping library / isos).
+
+Polar tracking - switching angles quickly  (added 12/08/2026)
+    There is no built-in key that cycles the polar increment.
+    F10 = polar tracking on/off only.
+    Fast switch: right-click the Polar button on the status bar and pick
+    90 / 45 / 30 / 22.5 / 18 / 15 ...; or type POLARANG and the value.
+    Additional angles: DSETTINGS > Polar Tracking > tick "Additional
+    angles" > New > 45, 135, 225, 315 (and 75, 105 for -45 symbols).
+    Keeps the 30 increment and adds the 45s. (Same as the system
+    variables POLARADDANG = list of extra angles, and POLARMODE, whose
+    bit 4 turns the extra angles on.)
+    One-key cycle (LISP, untested in AutoCAD): command PC steps the
+    increment 30 > 45 > 15 > 30 and turns polar on:
+      (defun c:PC ()
+        (setq *pc* (cond ((= *pc* 30) 45) ((= *pc* 45) 15) (T 30)))
+        (command "_.POLARANG" (itoa *pc*))
+        (setvar "AUTOSNAP" (logior (getvar "AUTOSNAP") 8))
+        (princ (strcat "\nPolar increment: " (itoa *pc*)))
+        (princ))
+    Load with APPLOAD; add the file to APPLOAD's Startup Suite to have
+    it in every drawing.
+
+APPLOAD
+    Loads a LISP file (.lsp) into the current session. "Startup Suite"
+    (Contents... button) loads the listed files automatically every
+    time a drawing opens.
+
+AUTOSNAP  (system variable)
+    Bit-coded snap/tracking display settings; bit 8 turns polar
+    tracking on (the LISP above uses it).
+
+SCALE  (option: Reference)
+    Resizes objects about a base point. Reference: pick/type a current
+    length, then the length you want; AutoCAD scales by
+    new / reference. Percentage decrease = (1 - new/reference) x 100.
+    Example: 0.75 -> 0.50 gives factor 0.667 = 33.3% smaller.
+
+DIST  (shortcut: DI)
+    Measures the distance (and angle, delta X/Y) between two picked
+    points. Use it to compare an edge before and after scaling.
+
+LIST  (shortcut: LI)
+    Shows an object's data in a text window: length, coordinates, layer,
+    and for a block its insertion point and X/Y scale.
+
+F2  (command history)
+    Opens the expanded command line history; scroll back to see the
+    values typed in earlier commands (e.g. the lengths used in SCALE).
+
+SNAP  (F9)  vs  OSNAP  (F3)
+    SNAP = grid snap: the cursor jumps to grid spacing and can't land on
+    object points - keep it OFF for drafting on objects. OSNAP = object
+    snaps (endpoint, midpoint, center ...) - the one you want ON.
+    If no snap markers appear: F3 until "<Osnap on>", type OSNAP and
+    tick Endpoint / Midpoint, or set OSMODE to 4133.
+
+OSNAP  (Object Snap settings; F3 toggles snaps on/off)
+    Chooses which snap points AutoCAD offers (Endpoint, Midpoint,
+    Center, Quadrant, Node, Insertion, etc.). Uncheck Quadrant and check
+    Center to grab only the center of donuts and circles.
+
+OSMODE  (system variable)
+    Stores the running object snaps as a number. 0 = none. 4133 =
+    Endpoint, Midpoint, Center, Intersection, Extension.
+
+END / INT / NEA / CEN / NOD / INS  (one-time snap overrides)
+    Typed when AutoCAD asks for a point (or Shift + right-click and pick
+    from the menu); they work even when running snaps are off.
+    END = endpoint; INT = intersection; NEA = nearest point on an
+    object; CEN = center of a circle, arc or donut (hover over its
+    edge); NOD = point objects and text/attribute anchor points;
+    INS = a block's insertion (base) point or a text's insertion point.
+
+COPYBASE  (shortcut: Ctrl+Shift+C)
+    Copy to the clipboard WITH a base point you pick (e.g. CEN of a weld
+    donut). When pasted (Ctrl+V), the copy attaches by that point.
+
+DONUT
+    Draws a filled ring/dot (a polyline). Weld dot (rule 12.36): inside
+    diameter 0, outside diameter 0.0485 - one object, so it moves,
+    copies and scales in one piece (better than a circle + hatch, which
+    are two objects and can separate). Its quadrant snap points can't
+    be removed; snap to its center with CEN, or turn it into a block
+    with the base point at the center (like WELD-DOT) so it has a single
+    insertion grip in the middle (grab it with INS).
+
+M2P  (Mid Between 2 Points; also MTP)
+    Object snap override, typed ONLY when AutoCAD asks for a point
+    (typed at an empty command line it does nothing). Pick two points
+    and AutoCAD uses the exact midpoint between them. Example: at the
+    MOVE base point prompt, type M2P, then pick the two ends of a valve.
+
+PROPERTIES  (shortcut: Ctrl+1)
+    Opens the Properties palette. Use it to check or change a selected
+    object's layer, color, linetype, lineweight, block name, text
+    height, etc.
+
+------------------------------------------------------------
+SPLINES  (added 12/08/2026)
+------------------------------------------------------------
+SPLINE  (shortcut: SPL)
+    Draws a smooth curve. The Method option (M) picks how it is built:
+    Fit  = the curve passes THROUGH every point you click. Best when the
+           curve must start/end/pass exactly on snapped points (pipe
+           ends, a hanger curl). Always degree 3. Tolerance 0 = passes
+           exactly through the points. Moving one fit point can reshape
+           more of the curve than expected.
+    CV   = Control Vertices: only the two end points are on the curve;
+           the points in between form a frame that pulls the curve
+           toward it. Smoother, more even curves that tweak predictably
+           (moving a CV changes the shape locally). Degree 1-10 (3 is
+           usual). Harder to hit an exact point mid-curve.
+    Switch an existing spline: select it, click the small triangle grip
+    > Show Fit Points / Show Control Vertices. Editing the CVs of a
+    fit-point spline drops its fit points; switching back gives new fit
+    points, not the originals.
+    Pipe breaks use the Ver. 4 C-LINE block (rules 4.2 / 12.11), not
+    hand-drawn splines.
+
+SPLINEDIT
+    Edits a spline: Fit data (add/move/delete fit points, tolerance),
+    Edit vertex (add/move CVs, change degree), Convert to polyline,
+    Close/Open, Reverse.
+
+------------------------------------------------------------
+WORKSPACE / INTERFACE
+------------------------------------------------------------
+COMMANDLINE  (toggle: Ctrl+9)
+    Shows the command line if it has been closed or lost. Ctrl+9 hides
+    and shows it. If a floating command line is stretched too wide
+    (e.g. across two monitors), drag its end to resize it, or drag it
+    by the grip on its left edge to the bottom of the drawing area to
+    dock it.
+
+Win + Up arrow  (Windows shortcut, not an AutoCAD command)
+    Maximizes the AutoCAD window on the monitor it is on. Use it after
+    "Restore Down" if the AutoCAD window is spread across two monitors.
+
+------------------------------------------------------------
+OTHER
+------------------------------------------------------------
+AutoLISP
+    AutoCAD's built-in programming language for custom commands
+    (for example, a routine that creates blocks one after another from
+    a name list). Works in full AutoCAD and in AutoCAD LT 2024 or newer.
